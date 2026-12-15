@@ -15,7 +15,7 @@ header h1{font-size:17px;margin:0 12px 0 0}
 button,select,input{font:inherit;padding:6px 10px;border:1px solid var(--line);border-radius:6px;background:#fff;min-height:36px}
 button{cursor:pointer}button.pri{background:var(--acc);color:#fff;border-color:var(--acc)}button:disabled{opacity:.45;cursor:default}
 #msg{color:var(--mut);font-size:13px}
-main{display:grid;grid-template-columns:minmax(300px,380px) 1fr;min-height:0}
+main{display:grid;grid-template-columns:minmax(300px,360px) 1fr;min-height:0}
 #side{border-right:1px solid var(--line);display:grid;grid-template-rows:auto 1fr;min-height:0}
 #filters{display:grid;gap:6px;padding:8px;border-bottom:1px solid var(--line)}
 #filters .row{display:flex;gap:6px}#filters .row>*{flex:1}
@@ -25,43 +25,59 @@ main{display:grid;grid-template-columns:minmax(300px,380px) 1fr;min-height:0}
 .it b{display:block}.it small{color:var(--mut)}
 .tag{display:inline-block;font-size:12px;padding:1px 6px;border-radius:9px;background:#eef0f3;margin-right:4px}
 .tag.done{background:var(--grn)}.tag.todo{background:var(--yel)}
-#right{display:grid;grid-template-rows:1fr auto;min-height:0}
-#map{min-height:300px}
+#right{display:grid;grid-template-rows:minmax(260px,1fr) auto;min-height:0}
 #mapwrap{position:relative;min-height:0;display:grid}
+#map{min-height:260px}
 #mapnote{position:absolute;z-index:1000;left:50%;top:12px;transform:translateX(-50%);max-width:min(560px,90%);background:#fff;border:2px solid var(--acc);border-radius:8px;padding:10px 12px;font-size:14px;box-shadow:0 2px 10px #0003}
 #mapnote[hidden]{display:none}
-#pll{width:190px}
-#panel{border-top:1px solid var(--line);padding:10px 12px;display:grid;gap:8px;max-height:44vh;overflow:auto}
-#panel h2{font-size:16px;margin:0}
-#acts{display:flex;flex-wrap:wrap;gap:8px}
+#panel{border-top:1px solid var(--line);padding:10px 12px;display:grid;gap:8px;max-height:52vh;overflow:auto}
+#panel h2{font-size:16px;margin:0}#panel h3{font-size:14px;margin:8px 0 0}
+.acts{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 table{border-collapse:collapse;font-size:13px;width:100%}td,th{border-bottom:1px solid var(--line);padding:3px 6px;text-align:left}
 .dot{width:16px;height:16px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 2px #333}
 .guess{background:#8a8f98}.mine{background:#ffcc00;box-shadow:0 0 0 2px #000}
-#help{font-size:13px;color:var(--mut)}
-dialog{border:1px solid var(--line);border-radius:10px;max-width:520px}
+.help{font-size:13px;color:var(--mut)}
+.season{border:1px solid var(--line);border-radius:8px;padding:8px;display:grid;gap:6px}
+.season .rec{font-size:13px;color:var(--mut)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:6px}
+.grid label{display:grid;gap:2px;font-size:12px;color:var(--mut)}
+.grid input,.grid select{background:var(--yel);font-size:14px;min-height:32px;padding:4px 6px}
+#lock{position:fixed;inset:0;z-index:3000;background:#0b5d63;display:grid;place-items:center}
+#lock form{background:#fff;border-radius:12px;padding:24px;display:grid;gap:12px;width:min(420px,92vw)}
+#lock h2{margin:0}#lock[hidden]{display:none}
 @media (max-width:800px){main{grid-template-columns:1fr;grid-template-rows:40vh 1fr}}
 </style>
 </head>
 <body>
+<div id="lock">
+  <form id="lockf">
+    <h2>Field location check</h2>
+    <div class="help">Type the team password you were given.</div>
+    <input id="pw" type="password" autocomplete="current-password" placeholder="Team password" required>
+    <label class="help"><input type="checkbox" id="rem" checked> Remember on this computer</label>
+    <button class="pri" id="unl">Open</button>
+    <div id="lmsg" class="help"></div>
+  </form>
+</div>
 <header>
   <h1>Field location check</h1>
-  <button id="open" class="pri">Open workbook…</button>
-  <button id="save" disabled>Save to workbook</button>
-  <select id="sheet" disabled></select>
-  <input id="who" placeholder="Your name" size="12">
+  <select id="sheet" disabled aria-label="Province sheet"></select>
+  <input id="who" placeholder="Your name" size="12" aria-label="Your name">
+  <button id="exp" class="pri" disabled>Export workbook</button>
   <button id="keyb">Map key…</button>
-  <span id="msg">Open the grower field / yield workbook (.xlsx). Close it in Excel first.</span>
+  <span id="msg">Loading…</span>
 </header>
 <main>
   <section id="side">
     <div id="filters">
-      <input id="q" placeholder="Search farm or field">
+      <input id="q" placeholder="Search farm or field" aria-label="Search">
       <div class="row">
-        <select id="farm"><option value="">All farms</option></select>
-        <select id="need">
+        <select id="farm" aria-label="Farm"><option value="">All farms</option></select>
+        <select id="need" aria-label="Show">
           <option value="loc">Needs a location check</option>
+          <option value="yield">Needs a yield</option>
           <option value="">All fields</option>
-          <option value="done">Done</option>
+          <option value="done">Location done</option>
         </select>
       </div>
     </div>
@@ -69,13 +85,12 @@ dialog{border:1px solid var(--line);border-radius:10px;max-width:520px}
   </section>
   <section id="right">
     <div id="mapwrap"><div id="map"></div><div id="mapnote" hidden></div></div>
-    <div id="panel"><div id="help">Pick a field on the left. Grey dot = our best guess. Click the map, or drag the yellow dot, onto the right field, then press "Save this location". If our guess is right, press "Our guess is right".</div></div>
+    <div id="panel"><div class="help">Pick a field on the left. Grey dot = our best guess. Click the map, or drag the yellow dot, onto the right field, then press "Save this location". Enter yields and dates per season below the map. Your answers are kept in this browser; press "Export workbook" to download the workbook with your answers and send it back.</div></div>
   </section>
 </main>
 <dialog id="kd">
   <form method="dialog">
-    <p><b>Satellite imagery key (Esri, free tier)</b></p>
-    <p style="font-size:13px">Paste the API key from your ArcGIS Location Platform account (privilege: basemaps). It is kept in this browser only, never in the workbook. Without a key the tool shows the OpenStreetMap street map.</p>
+    <p><b>Satellite imagery key (Esri)</b></p>
     <input id="key" style="width:100%" placeholder="AAPK… / AAPT…">
     <p><button value="ok" class="pri">Use key</button> <button value="clear">Remove key</button></p>
   </form>
@@ -87,37 +102,61 @@ dialog{border:1px solid var(--line);border-radius:10px;max-width:520px}
 <script>
 {
 // ---------- workbook columns (1-based) ----------
-const C={farm:1,season:3,field:4,block:5,crop:6,guess:10,sure:12,needs:13,right:14,corr:15,ref:29,key:30,by:37,on:38};
+const C={farm:1,season:3,field:4,block:5,crop:6,varRec:7,yRec:8,uRec:9,guess:10,sure:12,needs:13,right:14,corr:15,
+  plant:16,harv:17,yld:18,unit:19,tm:20,area:21,variety:22,irr:23,prev:24,nit:25,gname:26,notes:27,ref:29,key:30,by:37,on:38};
+const NUM=new Set([C.yld,C.area,C.nit]);
+const INPUTS=[[C.yld,"Your yield","number"],[C.unit,"Yield unit","unit"],[C.tm,"Total or marketable?","sel:Total,Marketable"],
+  [C.area,"Harvested area (ac)","number"],[C.plant,"Planting date","date"],[C.harv,"Harvest date","date"],
+  [C.variety,"Variety (if different / missing)","text"],[C.irr,"Irrigated?","sel:Yes,No,Partly"],[C.prev,"Previous crop","text"],
+  [C.nit,"Nitrogen applied (lb N/ac)","number"],[C.gname,"Grower name for this field","text"],[C.notes,"Notes","text"]];
 const SKIP=new Set(["Read me","Summary","Units"]);
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const store={get(k){try{return localStorage.getItem(k)||""}catch(e){return""}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
-let fileHandle=null,fileName="",zip=null,sheets={},cur=null,edits={},selKey=null,dirty=0;
-// edits[sheet][row] = {right, corr, by, on}
+const store={get(k){try{return localStorage.getItem(k)||""}catch(e){return""}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
+let bytes=null,sheets={},cur=null,selKey=null,units=["cwt/ac","t/ha","t/ac (short ton)","t/ac (metric)","lb/ac"];
+let edits={};   // edits[ref][col] = value
+try{edits=JSON.parse(store.get("flc_edits")||"{}")}catch(e){edits={}}
+const persist=()=>{store.set("flc_edits",JSON.stringify(edits));upd()};
+const nEdits=()=>Object.keys(edits).length;
+
+// ---------- unlock: decrypt data.enc (AES-256-GCM, key from PBKDF2-SHA256) ----------
+async function decrypt(pw){
+  const buf=new Uint8Array(await (await fetch("data.enc",{cache:"no-cache"})).arrayBuffer());
+  if(String.fromCharCode(...buf.slice(0,4))!=="FLC1")throw new Error("data file not recognised");
+  const salt=buf.slice(4,20),iv=buf.slice(20,32),ct=buf.slice(32);
+  const base=await crypto.subtle.importKey("raw",new TextEncoder().encode(pw),"PBKDF2",false,["deriveKey"]);
+  const key=await crypto.subtle.deriveKey({name:"PBKDF2",salt,iterations:600000,hash:"SHA-256"},base,{name:"AES-GCM",length:256},false,["decrypt"]);
+  return new Uint8Array(await crypto.subtle.decrypt({name:"AES-GCM",iv},key,ct));
+}
+async function unlock(pw,remember){
+  $("#lmsg").textContent="Opening…";$("#unl").disabled=true;
+  try{bytes=await decrypt(pw)}catch(e){$("#unl").disabled=false;$("#lmsg").textContent=e.name==="OperationError"?"Wrong password.":"Could not load the data: "+e.message;store.del("flc_pw");return}
+  if(remember)store.set("flc_pw",pw);else store.del("flc_pw");
+  $("#lock").hidden=true;load(bytes);
+}
+$("#lockf").onsubmit=e=>{e.preventDefault();unlock($("#pw").value,$("#rem").checked)};
+if(store.get("flc_pw"))unlock(store.get("flc_pw"),true);else $("#pw").focus();
 
 // ---------- map ----------
 const map=L.map("map",{zoomControl:true}).setView([46,-75],5);
-let base=null;
+let base=null,tileErr=0;
+function note(t){const n=$("#mapnote");if(t===null)t='No satellite key is set up. Ask the person who sent you this link.';n.innerHTML=t;n.hidden=!t}
 function setBase(){
   if(base)map.removeLayer(base);
-  const k=store.get("esriKey")||(window.ESRI_KEY||"").trim();
-  tileErr=0;
+  const k=store.get("esriKey")||(window.ESRI_KEY||"").trim();tileErr=0;
   base=k?L.tileLayer("https://ibasemaps-api.arcgis.com/arcgis/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}?token="+encodeURIComponent(k),
       {maxZoom:19,attribution:"Powered by Esri | Source: Esri, Maxar, Earthstar Geographics, and the GIS User Community"})
-     :L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"&copy; OpenStreetMap contributors (no satellite key set)"});
-  base.on("tileerror",()=>{if(++tileErr===4)note(k?"The satellite tiles do not load. Check the key (it needs the Basemaps privilege), and that this computer can reach arcgis.com.":null)});
+     :L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"&copy; OpenStreetMap contributors"});
+  base.on("tileerror",()=>{if(++tileErr===4)note(k?"The satellite tiles do not load. Check the key and that this computer can reach arcgis.com.":null)});
   base.on("tileload",()=>{if(k)note("")});
-  base.addTo(map);
-  note(k?"":null);
-  document.getElementById("keyb").hidden=!!(window.ESRI_KEY||"").trim();
+  base.addTo(map);note(k?"":null);
+  $("#keyb").hidden=!!(window.ESRI_KEY||"").trim();
 }
-function note(t){const n=document.getElementById("mapnote");if(t===null)t='No satellite key yet, so there is no imagery (the map key has not been set up yet). Click <b>Map key…</b> to add the free Esri key. Until then, use <b>Open in Google Maps</b> below a field, copy the coordinates there (right-click the field, click the numbers) and paste them into <b>Paste lat, lon</b>.';n.innerHTML=t;n.hidden=!t}
-let tileErr=0;
 setBase();
 const icon=c=>L.divIcon({className:"",html:`<div class="dot ${c}"></div>`,iconSize:[16,16],iconAnchor:[8,8]});
 const gMark=L.marker([0,0],{icon:icon("guess"),interactive:false});
 const mMark=L.marker([0,0],{icon:icon("mine"),draggable:true});
-let pend=null;  // pending corrected point [lat,lon]
+let pend=null;
 mMark.on("dragend",()=>{const p=mMark.getLatLng();pend=[p.lat,p.lng];panel()});
 map.on("click",e=>{if(!selKey)return;pend=[e.latlng.lat,e.latlng.lng];mMark.setLatLng(e.latlng).addTo(map);panel()});
 
@@ -125,133 +164,130 @@ map.on("click",e=>{if(!selKey)return;pend=[e.latlng.lat,e.latlng.lng];mMark.setL
 const parseLL=s=>{const m=String(s||"").match(/^\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*$/);if(!m)return null;const a=+m[1],o=+m[2];return Math.abs(a)<=90&&Math.abs(o)<=180?[a,o]:null};
 const km=(a,b)=>{const R=6371,r=x=>x*Math.PI/180,d1=r(b[0]-a[0]),d2=r(b[1]-a[1]);const h=Math.sin(d1/2)**2+Math.cos(r(a[0]))*Math.cos(r(b[0]))*Math.sin(d2/2)**2;return 2*R*Math.asin(Math.sqrt(h))};
 const today=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`};
-const val=(r,c)=>{const e=(edits[cur]||{})[r.row];if(e){if(c===C.right&&"right"in e)return e.right;if(c===C.corr&&"corr"in e)return e.corr;if(c===C.by&&"by"in e)return e.by;if(c===C.on&&"on"in e)return e.on}return r.v[c]??""};
+const val=(r,c)=>{const e=edits[r.ref];if(e&&c in e)return e[c];return r.v[c]??""};
 const say=t=>$("#msg").textContent=t;
+function setVal(rows,ch){
+  const who=$("#who").value.trim();
+  if(!who){say("Type your name at the top first (it goes into 'Confirmed by').");$("#who").focus();return false}
+  for(const r of rows){const e=edits[r.ref]=edits[r.ref]||{};Object.assign(e,ch,{[C.by]:who,[C.on]:today()})}
+  persist();return true;
+}
 
-// ---------- open ----------
-$("#open").onclick=async()=>{
-  try{
-    let buf;
-    if(window.showOpenFilePicker){
-      [fileHandle]=await showOpenFilePicker({types:[{description:"Excel",accept:{"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet":[".xlsx"]}}]});
-      const f=await fileHandle.getFile();fileName=f.name;buf=await f.arrayBuffer();
-    }else{
-      const inp=Object.assign(document.createElement("input"),{type:"file",accept:".xlsx"});
-      const f=await new Promise(res=>{inp.onchange=()=>res(inp.files[0]);inp.click()});if(!f)return;fileName=f.name;buf=await f.arrayBuffer();
-    }
-    await load(buf);
-  }catch(e){if(e.name!=="AbortError")say("Could not open: "+e.message)}
-};
-async function load(buf){
-  zip=await JSZip.loadAsync(buf);
-  const wb=XLSX.read(buf,{type:"array",cellFormula:false,cellHTML:false});
-  sheets={};edits={};
+// ---------- load the workbook ----------
+function load(buf){
+  const wb=XLSX.read(buf,{type:"array",cellFormula:false,cellHTML:false,cellDates:false});
+  sheets={};
+  const U=wb.Sheets["Units"];if(U){const u=[];for(let r=1;r<10;r++){const c=U[XLSX.utils.encode_cell({r,c:0})];if(c&&c.v&&String(c.v).length<25)u.push(String(c.v))}if(u.length)units=u}
   for(const n of wb.SheetNames){
     if(SKIP.has(n))continue;
     const ws=wb.Sheets[n];const rng=XLSX.utils.decode_range(ws["!ref"]);
-    const hdr=XLSX.utils.encode_cell({r:0,c:C.ref-1});
-    if(!ws[hdr]||!String(ws[hdr].v).startsWith("ref"))continue;
+    const h=ws[XLSX.utils.encode_cell({r:0,c:C.ref-1})];if(!h||!String(h.v).startsWith("ref"))continue;
     const rows=[];
     for(let r=1;r<=rng.e.r;r++){
-      const v={};for(const c of Object.values(C)){const cell=ws[XLSX.utils.encode_cell({r,c:c-1})];if(cell&&cell.v!==undefined&&cell.f===undefined)v[c]=cell.v;else if(cell&&cell.f!==undefined&&c===C.key)v[c]=cell.v}
-      if(!v[C.ref])continue;rows.push({row:r+1,v});
+      const v={};for(const c of Object.values(C)){const cell=ws[XLSX.utils.encode_cell({r,c:c-1})];if(cell&&cell.v!==undefined&&cell.f===undefined)v[c]=cell.w&&(c===C.plant||c===C.harv)?cell.w:cell.v}
+      if(!v[C.ref])continue;rows.push({row:r+1,ref:String(v[C.ref]),v});
     }
     sheets[n]=rows;
   }
   const names=Object.keys(sheets);
-  if(!names.length){say("This workbook has no province sheets with a ref column.");return}
   $("#sheet").innerHTML=names.map(n=>`<option>${esc(n)}</option>`).join("");$("#sheet").disabled=false;
-  cur=names[0];selKey=null;dirty=0;upd();fillFarms();render();
-  say(`${fileName}: ${names.reduce((a,n)=>a+sheets[n].length,0)} rows in ${names.length} sheets.${fileHandle?"":" (Save will download an updated copy.)"}`);
+  cur=store.get("flc_sheet");if(!sheets[cur])cur=names[0];$("#sheet").value=cur;
+  $("#need").value="loc";fillFarms();render();upd();
+  say(`${names.reduce((a,n)=>a+sheets[n].length,0)} field-seasons in ${names.length} sheets.`);
 }
-$("#sheet").onchange=()=>{cur=$("#sheet").value;selKey=null;fillFarms();render();panel()};
+$("#sheet").onchange=()=>{cur=$("#sheet").value;store.set("flc_sheet",cur);selKey=null;fillFarms();render();$("#panel").innerHTML='<div class="help">Pick a field on the left.</div>'};
 
 // ---------- list ----------
-function fields(){
-  const g=new Map();
-  for(const r of sheets[cur]||[]){const k=r.v[C.key]||String(r.v[C.ref]).replace(/\|[^|]*$/,"");if(!g.has(k))g.set(k,[]);g.get(k).push(r)}
-  return g;
-}
-const isDone=rs=>rs.some(r=>parseLL(val(r,C.corr))||val(r,C.right)==="Yes");
+function fields(){const g=new Map();for(const r of sheets[cur]||[]){const k=r.v[C.key]||r.ref.replace(/\|[^|]*$/,"");if(!g.has(k))g.set(k,[]);g.get(k).push(r)}return g}
+const locDone=rs=>rs.some(r=>parseLL(val(r,C.corr))||val(r,C.right)==="Yes");
 const needsLoc=rs=>rs.some(r=>String(r.v[C.needs]||"").includes("location"));
-function fillFarms(){
-  const f=[...new Set((sheets[cur]||[]).map(r=>r.v[C.farm]))];
-  $("#farm").innerHTML='<option value="">All farms</option>'+f.map(x=>`<option>${esc(x)}</option>`).join("");
-}
+const needsYld=rs=>rs.some(r=>String(r.v[C.needs]||"").includes("yield")&&val(r,C.yld)==="");
+function fillFarms(){const f=[...new Set((sheets[cur]||[]).map(r=>r.v[C.farm]))];$("#farm").innerHTML='<option value="">All farms</option>'+f.map(x=>`<option>${esc(x)}</option>`).join("")}
 let shown=200;
 function render(){
-  const q=$("#q").value.trim().toLowerCase(),fm=$("#farm").value,nd=$("#need").value;
-  const out=[];
+  const q=$("#q").value.trim().toLowerCase(),fm=$("#farm").value,nd=$("#need").value;const out=[];
   for(const [k,rs] of fields()){
     const r0=rs[0];
     if(fm&&r0.v[C.farm]!==fm)continue;
     if(q&&!(`${r0.v[C.farm]} ${r0.v[C.field]||""} ${r0.v[C.block]||""}`.toLowerCase().includes(q)))continue;
-    const done=isDone(rs);
+    const done=locDone(rs);
     if(nd==="loc"&&(!needsLoc(rs)||done))continue;
+    if(nd==="yield"&&!needsYld(rs))continue;
     if(nd==="done"&&!done)continue;
     out.push([k,rs,done]);
   }
   $("#list").innerHTML=out.slice(0,shown).map(([k,rs,done])=>{const r0=rs[0];const yrs=[...new Set(rs.map(r=>r.v[C.season]))].sort().join(", ");
-    return `<div class="it${k===selKey?" sel":""}" data-k="${esc(k)}"><b>${esc(r0.v[C.field]||"(no field name)")}${r0.v[C.block]?" · "+esc(r0.v[C.block]):""}</b><small>${esc(r0.v[C.farm])} · ${esc(r0.v[C.crop]||"")} · ${esc(yrs)}</small><br><span class="tag ${done?"done":"todo"}">${done?"done":esc(r0.v[C.sure]||"")}</span></div>`}).join("")
+    return `<div class="it${k===selKey?" sel":""}" data-k="${esc(k)}"><b>${esc(r0.v[C.field]||"(no field name)")}${r0.v[C.block]?" · "+esc(r0.v[C.block]):""}</b><small>${esc(r0.v[C.farm])} · ${esc(r0.v[C.crop]||"")} · ${esc(yrs)}</small><br><span class="tag ${done?"done":"todo"}">${done?"location done":esc(r0.v[C.sure]||"")}</span>${needsYld(rs)?'<span class="tag todo">yield wanted</span>':""}</div>`}).join("")
     +(out.length>shown?`<div class="it" id="more">Show more (${out.length-shown} left)</div>`:"")
     +(out.length?"":'<div class="it"><small>Nothing to show with these filters.</small></div>');
 }
-$("#list").onclick=e=>{const m=e.target.closest("#more");if(m){shown+=200;render();return}const it=e.target.closest(".it[data-k]");if(it)pick(it.dataset.k)};
+$("#list").onclick=e=>{if(e.target.closest("#more")){shown+=200;render();return}const it=e.target.closest(".it[data-k]");if(it)pick(it.dataset.k)};
 for(const id of ["#q","#farm","#need"])$(id).addEventListener("input",()=>{shown=200;render()});
 
-// ---------- select a field ----------
+// ---------- one field ----------
 function pick(k){
   selKey=k;pend=null;const rs=fields().get(k);if(!rs)return;
   const g=parseLL(rs[0].v[C.guess]);const c=rs.map(r=>parseLL(val(r,C.corr))).find(Boolean);
-  if(g){gMark.setLatLng(g).addTo(map)}else map.removeLayer(gMark);
+  if(g)gMark.setLatLng(g).addTo(map);else map.removeLayer(gMark);
   const p=c||g;if(p){mMark.setLatLng(p).addTo(map);map.setView(p,Math.max(map.getZoom(),15))}else map.removeLayer(mMark);
   render();panel();
 }
+function inputHtml(r,[c,lab,t]){
+  const v=esc(val(r,c)),id=`i${r.row}_${c}`,a=`id="${id}" data-ref="${esc(r.ref)}" data-c="${c}"`;
+  let f;
+  if(t==="number")f=`<input ${a} type="number" step="any" inputmode="decimal" value="${v}">`;
+  else if(t==="date")f=`<input ${a} type="date" value="${/^\d{4}-\d{2}-\d{2}$/.test(val(r,c))?v:""}">`;
+  else if(t==="unit"||t.startsWith("sel:")){const o=t==="unit"?units:t.slice(4).split(",");f=`<select ${a}><option value=""></option>${o.map(x=>`<option${String(val(r,c))===x?" selected":""}>${esc(x)}</option>`).join("")}</select>`}
+  else f=`<input ${a} type="text" value="${v}">`;
+  return `<label for="${id}">${esc(lab)}${f}</label>`;
+}
 function panel(){
-  if(!selKey){return}
+  if(!selKey)return;
   const rs=fields().get(selKey);if(!rs)return;const r0=rs[0];const g=parseLL(r0.v[C.guess]);
-  const p=pend||rs.map(r=>parseLL(val(r,C.corr))).find(Boolean);
-  const d=p&&g?km(g,p):null;
+  const p=pend||rs.map(r=>parseLL(val(r,C.corr))).find(Boolean);const d=p&&g?km(g,p):null;
+  const gm=(p||g)?`https://www.google.com/maps?q=${(p||g).map(x=>x.toFixed(5)).join(",")}&t=k`:"https://www.google.com/maps";
   $("#panel").innerHTML=`<h2>${esc(r0.v[C.farm])} · ${esc(r0.v[C.field]||"(no field name)")}${r0.v[C.block]?" · "+esc(r0.v[C.block]):""}</h2>
   <div>Our guess: ${esc(r0.v[C.guess]||"none")} (${esc(r0.v[C.sure]||"")})${p?` · New point: <b>${p[0].toFixed(5)}, ${p[1].toFixed(5)}</b>${d!=null?` · ${d.toFixed(2)} km from our guess`:""}`:""}</div>
-  <div id="acts">
+  <div class="acts">
     <button class="pri" id="bSave" ${pend?"":"disabled"}>Save this location</button>
     <button id="bRight" ${g?"":"disabled"}>Our guess is right</button>
     <button id="bUnsure">Not sure</button>
-    <button id="bClear">Clear my answer</button>
+    <button id="bClear">Clear location answer</button>
   </div>
-  <div id="acts"><a id="gm" href="https://www.google.com/maps?q=${(p||g||[0,0]).map(x=>x.toFixed(5)).join(",")}&t=k" target="_blank" rel="noopener">Open in Google Maps</a>
-    <input id="pll" placeholder="Paste lat, lon"> <button id="bUse">Use</button></div>
-  <table><tr><th>Apply</th><th>Season</th><th>Crop</th><th>Is it right?</th><th>Corrected location</th><th>By / on</th></tr>
-  ${rs.map(r=>`<tr><td><input type="checkbox" class="ap" data-r="${r.row}" checked aria-label="apply to ${esc(r.v[C.season])}"></td><td>${esc(r.v[C.season])}</td><td>${esc(r.v[C.crop]||"")}</td><td>${esc(val(r,C.right))}</td><td>${esc(val(r,C.corr))}</td><td>${esc(val(r,C.by))} ${esc(val(r,C.on))}</td></tr>`).join("")}</table>
-  <div id="help">One field, all seasons: untick a season if this field was somewhere else that year.</div>`;
-  const sel=()=>[...document.querySelectorAll(".ap:checked")].map(x=>+x.dataset.r);
+  <div class="acts"><a href="${gm}" target="_blank" rel="noopener">Open in Google Maps</a>
+    <input id="pll" placeholder="Paste lat, lon" aria-label="Paste lat, lon"> <button id="bUse">Use</button></div>
+  <table><tr><th>Location applies</th><th>Season</th><th>Is it right?</th><th>Corrected location</th><th>By / on</th></tr>
+  ${rs.map(r=>`<tr><td><input type="checkbox" class="ap" data-ref="${esc(r.ref)}" checked aria-label="apply to ${esc(r.v[C.season])}"></td><td>${esc(r.v[C.season])}</td><td>${esc(val(r,C.right))}</td><td>${esc(val(r,C.corr))}</td><td>${esc(val(r,C.by))} ${esc(val(r,C.on))}</td></tr>`).join("")}</table>
+  <div class="help">One field, all seasons: untick a season if the field was somewhere else that year.</div>
+  <h3>Yield and season details</h3>
+  ${rs.map(r=>`<div class="season"><b>${esc(r.v[C.season])} · ${esc(r.v[C.crop]||"")}</b>
+    <div class="rec">On record: variety ${esc(r.v[C.varRec]||"none")} · yield ${esc(r.v[C.yRec]??"none")} ${esc(r.v[C.uRec]||"")} · needs: ${esc(r.v[C.needs]||"")}</div>
+    <div class="grid">${INPUTS.map(x=>inputHtml(r,x)).join("")}</div></div>`).join("")}`;
+  const byRef=Object.fromEntries(rs.map(r=>[r.ref,r]));
+  const sel=()=>[...document.querySelectorAll(".ap:checked")].map(x=>byRef[x.dataset.ref]);
   $("#bSave").onclick=()=>{if(!pend)return;const moved=g?km(g,pend):1;
-    setRows(sel(),moved<0.05?{right:"Yes",corr:""}:{right:"No",corr:`${pend[0].toFixed(5)}, ${pend[1].toFixed(5)}`});pend=null;pick(selKey)};
-  $("#bUse").onclick=()=>{const v=parseLL($("#pll").value);if(!v){say("Paste coordinates as: 46.12345, -63.12345");return}
-    pend=v;mMark.setLatLng(v).addTo(map);map.setView(v,Math.max(map.getZoom(),15));panel()};
+    if(setVal(sel(),moved<0.05?{[C.right]:"Yes",[C.corr]:""}:{[C.right]:"No",[C.corr]:`${pend[0].toFixed(5)}, ${pend[1].toFixed(5)}`})){pend=null;pick(selKey)}};
+  $("#bRight").onclick=()=>{if(setVal(sel(),{[C.right]:"Yes",[C.corr]:""})){pend=null;pick(selKey)}};
+  $("#bUnsure").onclick=()=>{if(setVal(sel(),{[C.right]:"Not sure"}))pick(selKey)};
+  $("#bClear").onclick=()=>{if(setVal(sel(),{[C.right]:"",[C.corr]:""})){pend=null;pick(selKey)}};
+  $("#bUse").onclick=()=>{const v=parseLL($("#pll").value);if(!v){say("Paste coordinates as: 46.12345, -63.12345");return}pend=v;mMark.setLatLng(v).addTo(map);map.setView(v,Math.max(map.getZoom(),15));panel()};
   $("#pll").onkeydown=e=>{if(e.key==="Enter")$("#bUse").click()};
-  $("#bRight").onclick=()=>{setRows(sel(),{right:"Yes",corr:""});pend=null;pick(selKey)};
-  $("#bUnsure").onclick=()=>{setRows(sel(),{right:"Not sure"});pick(selKey)};
-  $("#bClear").onclick=()=>{setRows(sel(),{right:"",corr:"",by:"",on:""},true);pend=null;pick(selKey)};
+  for(const el of document.querySelectorAll("#panel [data-c]"))el.addEventListener("change",()=>{
+    const r=byRef[el.dataset.ref];const c=+el.dataset.c;let v=el.value.trim();
+    if(NUM.has(c)&&v!==""&&!isFinite(+v)){say("Please enter a number.");return}
+    if(!setVal([r],{[c]:v})){el.value=val(r,c);return}
+    say(`Saved in this browser: ${r.v[C.season]} ${INPUTS.find(x=>x[0]===c)[1].toLowerCase()}.`);render();
+  });
 }
-function setRows(rows,ch,clear){
-  const who=$("#who").value.trim();
-  if(!clear&&!who){say("Type your name at the top first (it goes into 'Confirmed by').");$("#who").focus();return}
-  edits[cur]=edits[cur]||{};
-  for(const r of rows){edits[cur][r]=Object.assign(edits[cur][r]||{},ch,clear?{}:{by:who,on:today()});}
-  dirty+=rows.length;upd();render();
-}
-function upd(){$("#save").disabled=!dirty;$("#save").textContent=dirty?`Save to workbook (${dirty})`:"Save to workbook"}
+function upd(){const n=nEdits();$("#exp").disabled=!n||!bytes;$("#exp").textContent=n?`Export workbook (${n} field-seasons answered)`:"Export workbook"}
 $("#who").value=store.get("who");$("#who").oninput=()=>store.set("who",$("#who").value.trim());
 $("#keyb").onclick=()=>{$("#key").value=store.get("esriKey");$("#kd").showModal()};
 $("#kd").addEventListener("close",()=>{const v=$("#kd").returnValue;if(v==="ok")store.set("esriKey",$("#key").value.trim());if(v==="clear")store.set("esriKey","");setBase()});
-window.addEventListener("beforeunload",e=>{if(dirty){e.preventDefault();e.returnValue=""}});
 
-// ---------- save: patch only the edited cells inside the xlsx ----------
+// ---------- export: patch only the answered cells into the workbook ----------
 const colL=n=>{let s="";while(n){const m=(n-1)%26;s=String.fromCharCode(65+m)+s;n=(n-m-1)/26}return s};
 const colN=s=>[...s].reduce((a,ch)=>a*26+ch.charCodeAt(0)-64,0);
-async function sheetPaths(){
+async function sheetPaths(zip){
   const wbx=new DOMParser().parseFromString(await zip.file("xl/workbook.xml").async("string"),"application/xml");
   const rel=new DOMParser().parseFromString(await zip.file("xl/_rels/workbook.xml.rels").async("string"),"application/xml");
   const tgt={};for(const r of rel.getElementsByTagName("Relationship"))tgt[r.getAttribute("Id")]=r.getAttribute("Target");
@@ -259,59 +295,41 @@ async function sheetPaths(){
   return out;
 }
 function patchXml(xml,cells){
-  // cells: {"O12":"text" or ""}; writes inline strings, keeps each cell's style
   const NS="http://schemas.openxmlformats.org/spreadsheetml/2006/main";
   const doc=new DOMParser().parseFromString(xml,"application/xml");
   const sd=doc.getElementsByTagNameNS(NS,"sheetData")[0];
   const rows={};for(const r of sd.getElementsByTagNameNS(NS,"row"))rows[r.getAttribute("r")]=r;
-  for(const [ref,text] of Object.entries(cells)){
-    const m=ref.match(/^([A-Z]+)(\d+)$/);const rn=m[2];
-    let row=rows[rn];
-    if(!row){row=doc.createElementNS(NS,"row");row.setAttribute("r",rn);
-      const after=[...sd.getElementsByTagNameNS(NS,"row")].find(x=>+x.getAttribute("r")>+rn);sd.insertBefore(row,after||null);rows[rn]=row}
+  for(const [ref,{v,num}] of Object.entries(cells)){
+    const m=ref.match(/^([A-Z]+)(\d+)$/);const rn=m[2];let row=rows[rn];
+    if(!row){row=doc.createElementNS(NS,"row");row.setAttribute("r",rn);const after=[...sd.getElementsByTagNameNS(NS,"row")].find(x=>+x.getAttribute("r")>+rn);sd.insertBefore(row,after||null);rows[rn]=row}
     let c=[...row.getElementsByTagNameNS(NS,"c")].find(x=>x.getAttribute("r")===ref);
-    if(!c){c=doc.createElementNS(NS,"c");c.setAttribute("r",ref);
-      const after=[...row.getElementsByTagNameNS(NS,"c")].find(x=>colN(x.getAttribute("r").replace(/\d+/,""))>colN(m[1]));row.insertBefore(c,after||null)}
-    while(c.firstChild)c.removeChild(c.firstChild);
-    c.removeAttribute("t");
-    if(text!==""&&text!=null){c.setAttribute("t","inlineStr");const is=doc.createElementNS(NS,"is"),t=doc.createElementNS(NS,"t");t.textContent=String(text);is.appendChild(t);c.appendChild(is)}
+    if(!c){c=doc.createElementNS(NS,"c");c.setAttribute("r",ref);const after=[...row.getElementsByTagNameNS(NS,"c")].find(x=>colN(x.getAttribute("r").replace(/\d+/,""))>colN(m[1]));row.insertBefore(c,after||null)}
+    while(c.firstChild)c.removeChild(c.firstChild);c.removeAttribute("t");
+    if(v===""||v==null)continue;
+    if(num){const e=doc.createElementNS(NS,"v");e.textContent=String(+v);c.appendChild(e)}
+    else{c.setAttribute("t","inlineStr");const is=doc.createElementNS(NS,"is"),t=doc.createElementNS(NS,"t");t.textContent=String(v);is.appendChild(t);c.appendChild(is)}
   }
   return new XMLSerializer().serializeToString(doc);
 }
-$("#save").onclick=async()=>{
-  try{
-    say("Saving…");
-    const paths=await sheetPaths();
-    for(const [sn,ed] of Object.entries(edits)){
-      const cells={};
-      for(const [r,e] of Object.entries(ed)){
-        if("right"in e)cells[colL(C.right)+r]=e.right;
-        if("corr"in e)cells[colL(C.corr)+r]=e.corr;
-        if("by"in e)cells[colL(C.by)+r]=e.by;
-        if("on"in e)cells[colL(C.on)+r]=e.on;
-      }
-      const p=paths[sn];zip.file(p,patchXml(await zip.file(p).async("string"),cells));
-      for(const [r,e] of Object.entries(ed)){const row=sheets[sn].find(x=>x.row===+r);if(row){if("right"in e)row.v[C.right]=e.right;if("corr"in e)row.v[C.corr]=e.corr;if("by"in e)row.v[C.by]=e.by;if("on"in e)row.v[C.on]=e.on}}
-    }
-    // make Excel recalculate the formula columns when the file is opened
-    let wbx=await zip.file("xl/workbook.xml").async("string");
-    if(!/fullCalcOnLoad="1"/.test(wbx)){wbx=/<calcPr[^>]*\/>/.test(wbx)?wbx.replace(/<calcPr([^>]*)\/>/,(a,b)=>`<calcPr${b.replace(/\s*fullCalcOnLoad="[^"]*"/,"")} fullCalcOnLoad="1"/>`):wbx.replace("</workbook>",'<calcPr fullCalcOnLoad="1"/></workbook>');zip.file("xl/workbook.xml",wbx)}
-    if(zip.file("xl/calcChain.xml")){zip.remove("xl/calcChain.xml");
-      let ct=await zip.file("[Content_Types].xml").async("string");zip.file("[Content_Types].xml",ct.replace(/<Override[^>]*calcChain[^>]*\/>/,""));
-      let rl=await zip.file("xl/_rels/workbook.xml.rels").async("string");zip.file("xl/_rels/workbook.xml.rels",rl.replace(/<Relationship[^>]*calcChain[^>]*\/>/,""))}
-    const blob=await zip.generateAsync({type:"blob",compression:"DEFLATE",mimeType:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"});
-    let where;
-    try{
-      if(!fileHandle)throw new Error("no handle");
-      const w=await fileHandle.createWritable();await w.write(blob);await w.close();where=fileName;
-    }catch(e){
-      const a=Object.assign(document.createElement("a"),{href:URL.createObjectURL(blob),download:fileName.replace(/\.xlsx$/i,"")+"_updated.xlsx"});document.body.appendChild(a);a.click();a.remove();
-      where=a.download+" (downloaded"+(fileHandle?"; the original could not be written: is it open in Excel?":"")+")";
-    }
-    edits={};dirty=0;upd();render();say(`Saved to ${where} at ${new Date().toLocaleTimeString()}.`);
-  }catch(e){say("Save failed: "+e.message+". Your answers are still here; try again.")}
+async function buildExport(){
+  const zip=await JSZip.loadAsync(bytes);const paths=await sheetPaths(zip);
+  const where={};for(const [n,rows] of Object.entries(sheets))for(const r of rows)where[r.ref]=[n,r.row];
+  const per={};
+  for(const [ref,e] of Object.entries(edits)){const w=where[ref];if(!w)continue;const [n,row]=w;per[n]=per[n]||{};
+    for(const [c,v] of Object.entries(e))per[n][colL(+c)+row]={v,num:NUM.has(+c)&&v!==""&&isFinite(+v)}}
+  for(const [n,cells] of Object.entries(per)){const p=paths[n];zip.file(p,patchXml(await zip.file(p).async("string"),cells))}
+  let wbx=await zip.file("xl/workbook.xml").async("string");
+  if(!/fullCalcOnLoad="1"/.test(wbx)){wbx=/<calcPr[^>]*\/>/.test(wbx)?wbx.replace(/<calcPr([^>]*)\/>/,(a,b)=>`<calcPr${b.replace(/\s*fullCalcOnLoad="[^"]*"/,"")} fullCalcOnLoad="1"/>`):wbx.replace("</workbook>",'<calcPr fullCalcOnLoad="1"/></workbook>');zip.file("xl/workbook.xml",wbx)}
+  return zip.generateAsync({type:"blob",compression:"DEFLATE",mimeType:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"});
+}
+$("#exp").onclick=async()=>{
+  try{say("Building the workbook…");const blob=await buildExport();
+    const who=($("#who").value.trim()||"answers").replace(/[^A-Za-z0-9_-]+/g,"_");
+    const a=Object.assign(document.createElement("a"),{href:URL.createObjectURL(blob),download:`grower_field_yield_check_${who}_${today()}.xlsx`});
+    document.body.appendChild(a);a.click();a.remove();say(`Downloaded ${a.download}. Send it back by email. Your answers stay in this browser too.`)}
+  catch(e){say("Export failed: "+e.message)}
 };
-window.__test={patchXml,colL,colN,parseLL,km};
+window.__test={patchXml,buildExport,edits:()=>edits};
 }
 </script>
 </body>
