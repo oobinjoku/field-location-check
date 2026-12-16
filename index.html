@@ -45,7 +45,17 @@ table{border-collapse:collapse;font-size:13px;width:100%}td,th{border-bottom:1px
 #lock{position:fixed;inset:0;z-index:3000;background:#0b5d63;display:grid;place-items:center}
 #lock form{background:#fff;border-radius:12px;padding:24px;display:grid;gap:12px;width:min(420px,92vw)}
 #lock h2{margin:0}#lock[hidden]{display:none}
-@media (max-width:800px){main{grid-template-columns:1fr;grid-template-rows:40vh 1fr}}
+@media (max-width:800px){
+  /* phones: the page scrolls as one column - list, then the map, then the details */
+  body{height:auto;min-height:100vh;display:block}
+  main{display:block}
+  #side{display:block;border-right:0}
+  #list{max-height:38vh}
+  #right{display:block}
+  #map{height:58vh}
+  #panel{max-height:none;overflow:visible}
+  .acts button{padding:10px 12px}
+}
 </style>
 </head>
 <body>
@@ -290,6 +300,7 @@ function pick(k){
   const p=c||g;if(p)mMark.setLatLng(p).addTo(map);else map.removeLayer(mMark);
   render();panel();
   focusPt=p;centre(true);       // after the details panel has its height, so the map knows its real size
+  if(matchMedia("(max-width:800px)").matches)$("#mapwrap").scrollIntoView({behavior:"smooth",block:"start"});
 }
 // keep the chosen field in the middle of the visible map, also when the details panel or the window changes size
 let focusPt=null;
