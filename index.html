@@ -30,7 +30,14 @@ main{display:grid;grid-template-columns:minmax(300px,360px) 1fr;min-height:0}
 #map{min-height:260px}
 #mapnote{position:absolute;z-index:1000;left:50%;top:12px;transform:translateX(-50%);max-width:min(560px,90%);background:#fff;border:2px solid var(--acc);border-radius:8px;padding:10px 12px;font-size:14px;box-shadow:0 2px 10px #0003}
 #mapnote[hidden]{display:none}
-#panel{border-top:1px solid var(--line);padding:10px 12px;display:grid;gap:8px;max-height:52vh;overflow:auto}
+#panel{border-top:1px solid var(--line);padding:10px 12px;display:grid;align-content:start;gap:8px;max-height:45vh;overflow:auto}
+/* wide screens: details beside the map, so the map keeps the full height and its centre never moves */
+@media (min-width:1180px){
+  #right{grid-template-rows:1fr;grid-template-columns:1fr minmax(380px,32vw)}
+  #panel{border-top:0;border-left:1px solid var(--line);max-height:none;min-height:0}
+  .grid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+}
+#ver{font-size:11px;color:var(--mut);margin-left:auto}
 #panel h2{font-size:16px;margin:0}#panel h3{font-size:14px;margin:8px 0 0}
 .acts{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 table{border-collapse:collapse;font-size:13px;width:100%}td,th{border-bottom:1px solid var(--line);padding:3px 6px;text-align:left}
@@ -45,7 +52,7 @@ table{border-collapse:collapse;font-size:13px;width:100%}td,th{border-bottom:1px
 #lock{position:fixed;inset:0;z-index:3000;background:#0b5d63;display:grid;place-items:center}
 #lock form{background:#fff;border-radius:12px;padding:24px;display:grid;gap:12px;width:min(420px,92vw)}
 #lock h2{margin:0}#lock[hidden]{display:none}
-@media (max-width:800px){
+@media (max-width:900px){
   /* phones: the page scrolls as one column - list, then the map, then the details */
   body{height:auto;min-height:100vh;display:block}
   main{display:block}
@@ -53,7 +60,8 @@ table{border-collapse:collapse;font-size:13px;width:100%}td,th{border-bottom:1px
   #list{max-height:38vh}
   #right{display:block}
   #map{height:58vh}
-  #panel{max-height:none;overflow:visible}
+  #panel{max-height:none;overflow:visible;border-left:0}
+  #ver{margin-left:0}
   .acts button{padding:10px 12px}
 }
 </style>
@@ -76,6 +84,7 @@ table{border-collapse:collapse;font-size:13px;width:100%}td,th{border-bottom:1px
   <button id="exp" class="pri" disabled>Export workbook</button>
   <button id="keyb">Map key…</button>
   <span id="msg">Loading…</span> <span id="sync" class="help"></span>
+  <span id="ver" title="Page version">version 16 Dec 2026 · 3</span>
 </header>
 <main>
   <section id="side">
@@ -300,13 +309,14 @@ function pick(k){
   const p=c||g;if(p)mMark.setLatLng(p).addTo(map);else map.removeLayer(mMark);
   render();panel();
   focusPt=p;centre(true);       // after the details panel has its height, so the map knows its real size
-  if(matchMedia("(max-width:800px)").matches)$("#mapwrap").scrollIntoView({behavior:"smooth",block:"start"});
+  if(matchMedia("(max-width:900px)").matches)$("#mapwrap").scrollIntoView({behavior:"smooth",block:"start"});
 }
 // keep the chosen field in the middle of the visible map, also when the details panel or the window changes size
 let focusPt=null;
 function centre(zoomIn){
   map.invalidateSize({pan:false});
   if(focusPt)map.setView(focusPt,zoomIn?Math.max(map.getZoom(),16):map.getZoom(),{animate:false});
+  if(zoomIn)for(const t of [150,500,1200])setTimeout(()=>centre(false),t);   // again once the page has settled
 }
 if(window.ResizeObserver)new ResizeObserver(()=>requestAnimationFrame(()=>centre(false))).observe($("#map"));
 function inputHtml(r,[c,lab,t]){
