@@ -213,8 +213,9 @@ const icon=c=>L.divIcon({className:"",html:`<div class="dot ${c}"></div>`,iconSi
 const gMark=L.marker([0,0],{icon:icon("guess"),interactive:false});
 const mMark=L.marker([0,0],{icon:icon("mine"),draggable:true});
 let pend=null;
-mMark.on("dragend",()=>{const p=mMark.getLatLng();pend=[p.lat,p.lng];panel()});
-map.on("click",e=>{if(!selKey)return;pend=[e.latlng.lat,e.latlng.lng];mMark.setLatLng(e.latlng).addTo(map);panel()});
+mMark.on("dragend",()=>{const p=mMark.getLatLng();pend=[p.lat,p.lng];focusPt=null;panel()});
+map.on("click",e=>{if(!selKey)return;pend=[e.latlng.lat,e.latlng.lng];mMark.setLatLng(e.latlng).addTo(map);focusPt=null;panel()});
+map.on("dragstart",()=>{focusPt=null});
 
 // ---------- helpers ----------
 const parseLL=s=>{const m=String(s||"").match(/^\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*$/);if(!m)return null;const a=+m[1],o=+m[2];return Math.abs(a)<=90&&Math.abs(o)<=180?[a,o]:null};
@@ -286,9 +287,17 @@ function pick(k){
   selKey=k;pend=null;const rs=fields().get(k);if(!rs)return;
   const g=parseLL(rs[0].v[C.guess]);const c=rs.map(r=>parseLL(val(r,C.corr))).find(Boolean);
   if(g)gMark.setLatLng(g).addTo(map);else map.removeLayer(gMark);
-  const p=c||g;if(p){mMark.setLatLng(p).addTo(map);map.setView(p,Math.max(map.getZoom(),15))}else map.removeLayer(mMark);
+  const p=c||g;if(p)mMark.setLatLng(p).addTo(map);else map.removeLayer(mMark);
   render();panel();
+  focusPt=p;centre(true);       // after the details panel has its height, so the map knows its real size
 }
+// keep the chosen field in the middle of the visible map, also when the details panel or the window changes size
+let focusPt=null;
+function centre(zoomIn){
+  map.invalidateSize({pan:false});
+  if(focusPt)map.setView(focusPt,zoomIn?Math.max(map.getZoom(),16):map.getZoom(),{animate:false});
+}
+if(window.ResizeObserver)new ResizeObserver(()=>requestAnimationFrame(()=>centre(false))).observe($("#map"));
 function inputHtml(r,[c,lab,t]){
   const v=esc(val(r,c)),id=`i${r.row}_${c}`,a=`id="${id}" data-ref="${esc(r.ref)}" data-c="${c}"`;
   let f;
@@ -327,7 +336,7 @@ function panel(){
   $("#bRight").onclick=()=>{if(setVal(sel(),{[C.right]:"Yes",[C.corr]:""})){pend=null;pick(selKey)}};
   $("#bUnsure").onclick=()=>{if(setVal(sel(),{[C.right]:"Not sure"}))pick(selKey)};
   $("#bClear").onclick=()=>{if(setVal(sel(),{[C.right]:"",[C.corr]:""})){pend=null;pick(selKey)}};
-  $("#bUse").onclick=()=>{const v=parseLL($("#pll").value);if(!v){say("Paste coordinates as: 46.12345, -63.12345");return}pend=v;mMark.setLatLng(v).addTo(map);map.setView(v,Math.max(map.getZoom(),15));panel()};
+  $("#bUse").onclick=()=>{const v=parseLL($("#pll").value);if(!v){say("Paste coordinates as: 46.12345, -63.12345");return}pend=v;mMark.setLatLng(v).addTo(map);panel();focusPt=v;centre(true)};
   $("#pll").onkeydown=e=>{if(e.key==="Enter")$("#bUse").click()};
   for(const el of document.querySelectorAll("#panel [data-c]"))el.addEventListener("change",()=>{
     const r=byRef[el.dataset.ref];const c=+el.dataset.c;let v=el.value.trim();
