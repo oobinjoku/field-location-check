@@ -65,7 +65,7 @@ table{border-collapse:collapse;font-size:13px;width:100%}td,th{border-bottom:1px
   <input id="who" placeholder="Your name" size="12" aria-label="Your name">
   <button id="exp" class="pri" disabled>Export workbook</button>
   <button id="keyb">Map key…</button>
-  <span id="msg">Loading…</span>
+  <span id="msg">Loading…</span> <span id="sync" class="help"></span>
 </header>
 <main>
   <section id="side">
@@ -85,7 +85,7 @@ table{border-collapse:collapse;font-size:13px;width:100%}td,th{border-bottom:1px
   </section>
   <section id="right">
     <div id="mapwrap"><div id="map"></div><div id="mapnote" hidden></div></div>
-    <div id="panel"><div class="help">Pick a field on the left. Grey dot = our best guess. Click the map, or drag the yellow dot, onto the right field, then press "Save this location". Enter yields and dates per season below the map. Your answers are kept in this browser; press "Export workbook" to download the workbook with your answers and send it back.</div></div>
+    <div id="panel"><div class="help">Pick a field on the left. Grey dot = our best guess. Click the map, or drag the yellow dot, onto the right field, then press "Save this location". Enter yields and dates per season below the map. Every answer is saved to the shared sheet as soon as you press Save or fill a box, and you see everyone's answers. "Export workbook" downloads a copy with all answers if you want one.</div></div>
   </section>
 </main>
 <dialog id="kd">
@@ -119,6 +119,62 @@ try{edits=JSON.parse(store.get("flc_edits")||"{}")}catch(e){edits={}}
 const persist=()=>{store.set("flc_edits",JSON.stringify(edits));upd()};
 const nEdits=()=>Object.keys(edits).length;
 
+// ---------- shared Google Sheet (config.js: window.SHEET_URL); answers go there on Save, everyone's come back ----------
+const SHEET=(window.SHEET_URL||"").trim();
+let token="",pending=[],seq=0,pushing=false,lastSync="";
+try{pending=JSON.parse(store.get("flc_pending")||"[]")}catch(e){pending=[]}
+seq=+store.get("flc_seq")||0;
+const keepPending=()=>store.set("flc_pending",JSON.stringify(pending));
+const sync=t=>{lastSync=t;const el=$("#sync");if(el)el.textContent=t};
+function queue(r,ch){
+  if(!SHEET)return;
+  pending.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,8),ref:r.ref,c:ch,
+    meta:{sheet:r.sheet||cur||"",farm:r.v[C.farm]||"",field:r.v[C.field]||"",season:String(r.v[C.season]??""),crop:r.v[C.crop]||""}});
+  keepPending();
+}
+async function makeToken(pw){
+  const h=await crypto.subtle.digest("SHA-256",new TextEncoder().encode("flc-sheet|"+pw));
+  token=[...new Uint8Array(h)].map(b=>b.toString(16).padStart(2,"0")).join("");
+}
+async function push(){
+  if(!SHEET||!token||pushing||!pending.length)return;
+  pushing=true;const batch=pending.slice(0,200);
+  try{
+    const r=await fetch(SHEET,{method:"POST",body:JSON.stringify({t:token,items:batch})});
+    const j=await r.json();if(!j.ok)throw new Error(j.error||"refused");
+    const done=new Set(j.ids);pending=pending.filter(x=>!done.has(x.id));keepPending();
+    sync(`Saved to the shared sheet ${new Date().toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"})}`);
+  }catch(e){sync(`Not sent to the shared sheet yet (${pending.length} waiting); it will retry. Your answers are safe in this browser.`)}
+  finally{pushing=false}
+  if(pending.length&&!/Not sent/.test(lastSync))setTimeout(push,500);
+}
+async function pull(){
+  if(!SHEET||!token)return;
+  try{
+    const r=await fetch(`${SHEET}?t=${token}&since=${seq}`,{cache:"no-store"});
+    const j=await r.json();if(!j.ok)throw new Error(j.error||"refused");
+    if(j.seq<seq){seq=0;return pull()}                        // the Log was reset: read it again from the start
+    for(const [n,ref,ch] of j.rows){let c={};try{c=JSON.parse(ch)}catch(e){}
+      const e=edits[ref]=edits[ref]||{};for(const [k,v] of Object.entries(c))e[+k]=v;seq=Math.max(seq,n)}
+    for(const p of pending){const e=edits[p.ref]=edits[p.ref]||{};for(const [k,v] of Object.entries(p.c))e[+k]=v}
+    store.set("flc_seq",String(seq));store.set("flc_edits",JSON.stringify(edits));upd();
+    if(j.rows.length){render();if(selKey&&!pend)pick(selKey)}
+    if(!pending.length)sync(`Shared sheet: up to date ${new Date().toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"})}`);
+  }catch(e){sync("Can't reach the shared sheet right now; your answers stay in this browser and will be sent later.")}
+}
+async function startSync(pw){
+  if(!SHEET){sync("");return}
+  await makeToken(pw);sync("Connecting to the shared sheet…");
+  if(!store.get("flc_local_sent")){            // answers given before the shared sheet existed: send them once
+    const byRef={};for(const n in sheets)for(const r of sheets[n])byRef[r.ref]=Object.assign({sheet:n},r);
+    for(const [ref,e] of Object.entries(edits)){const r=byRef[ref];if(r&&Object.keys(e).length)queue(r,{...e})}
+    store.set("flc_local_sent","1");
+  }
+  await push();await pull();
+  setInterval(()=>{push();pull()},60000);
+  window.addEventListener("online",()=>{push();pull()});
+}
+
 // ---------- unlock: decrypt data.enc (AES-256-GCM, key from PBKDF2-SHA256) ----------
 async function decrypt(pw){
   const buf=new Uint8Array(await (await fetch("data.enc",{cache:"no-cache"})).arrayBuffer());
@@ -132,7 +188,7 @@ async function unlock(pw,remember){
   $("#lmsg").textContent="Opening…";$("#unl").disabled=true;
   try{bytes=await decrypt(pw)}catch(e){$("#unl").disabled=false;$("#lmsg").textContent=e.name==="OperationError"?"Wrong password.":"Could not load the data: "+e.message;store.del("flc_pw");return}
   if(remember)store.set("flc_pw",pw);else store.del("flc_pw");
-  $("#lock").hidden=true;load(bytes);
+  $("#lock").hidden=true;load(bytes);startSync(pw);
 }
 $("#lockf").onsubmit=e=>{e.preventDefault();unlock($("#pw").value,$("#rem").checked)};
 if(store.get("flc_pw"))unlock(store.get("flc_pw"),true);else $("#pw").focus();
@@ -169,8 +225,9 @@ const say=t=>$("#msg").textContent=t;
 function setVal(rows,ch){
   const who=$("#who").value.trim();
   if(!who){say("Type your name at the top first (it goes into 'Confirmed by').");$("#who").focus();return false}
-  for(const r of rows){const e=edits[r.ref]=edits[r.ref]||{};Object.assign(e,ch,{[C.by]:who,[C.on]:today()})}
-  persist();return true;
+  const stamp={...ch,[C.by]:who,[C.on]:today()};
+  for(const r of rows){const e=edits[r.ref]=edits[r.ref]||{};Object.assign(e,stamp);queue(r,stamp)}
+  persist();push();return true;
 }
 
 // ---------- load the workbook ----------
@@ -276,7 +333,7 @@ function panel(){
     const r=byRef[el.dataset.ref];const c=+el.dataset.c;let v=el.value.trim();
     if(NUM.has(c)&&v!==""&&!isFinite(+v)){say("Please enter a number.");return}
     if(!setVal([r],{[c]:v})){el.value=val(r,c);return}
-    say(`Saved in this browser: ${r.v[C.season]} ${INPUTS.find(x=>x[0]===c)[1].toLowerCase()}.`);render();
+    say(`Saved: ${r.v[C.season]} ${INPUTS.find(x=>x[0]===c)[1].toLowerCase()}.`);render();
   });
 }
 function upd(){const n=nEdits();$("#exp").disabled=!n||!bytes;$("#exp").textContent=n?`Export workbook (${n} field-seasons answered)`:"Export workbook"}
@@ -326,7 +383,7 @@ $("#exp").onclick=async()=>{
   try{say("Building the workbook…");const blob=await buildExport();
     const who=($("#who").value.trim()||"answers").replace(/[^A-Za-z0-9_-]+/g,"_");
     const a=Object.assign(document.createElement("a"),{href:URL.createObjectURL(blob),download:`grower_field_yield_check_${who}_${today()}.xlsx`});
-    document.body.appendChild(a);a.click();a.remove();say(`Downloaded ${a.download}. Send it back by email. Your answers stay in this browser too.`)}
+    document.body.appendChild(a);a.click();a.remove();say(SHEET?`Downloaded ${a.download}. It holds everyone's answers so far; nothing needs to be emailed.`:`Downloaded ${a.download}. Send it back by email. Your answers stay in this browser too.`)}
   catch(e){say("Export failed: "+e.message)}
 };
 window.__test={patchXml,buildExport,edits:()=>edits};
